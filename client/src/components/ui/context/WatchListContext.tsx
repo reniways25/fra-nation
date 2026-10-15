@@ -1,0 +1,65 @@
+import React, { createContext, useContext, useState, useEffect } from 'react';
+
+interface Provider {
+  id: string;
+  name: string;
+  official_url: string;
+  source_url: string;
+  viewing_type: string;
+}
+
+export interface Title {
+  id: string;
+  title: string;
+  synopsis: string;
+  type: string;
+  release_date: string;
+  genres?: string[];
+  providers: Provider[];
+}
+
+interface WatchlistContextType {
+  watchlist: Title[];
+  addToWatchlist: (title: Title) => void;
+  removeFromWatchlist: (id: string) => void;
+  isInWatchlist: (id: string) => boolean;
+}
+
+const WatchlistContext = createContext<WatchlistContextType | undefined>(undefined);
+
+export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [watchlist, setWatchlist] = useState<Title[]>(() => {
+    const saved = localStorage.getItem('fra_nation_watchlist');
+    return saved ? JSON.parse(saved) : [];
+  });
+
+  useEffect(() => {
+    localStorage.setItem('fra_nation_watchlist', JSON.stringify(watchlist));
+  }, [watchlist]);
+
+  const addToWatchlist = (title: Title) => {
+    setWatchlist((prev) => [...prev, title]);
+  };
+
+  const removeFromWatchlist = (id: string) => {
+    setWatchlist((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  const isInWatchlist = (id: string) => {
+    return watchlist.some((item) => item.id === id);
+  };
+
+  return (
+    <WatchlistContext.Provider value={{ watchlist, addToWatchlist, removeFromWatchlist, isInWatchlist }}>
+      {children}
+    </WatchlistContext.Provider>
+  );
+};
+
+export const useWatchlist = () => {
+  const context = useContext(WatchlistContext);
+  if (!context) {
+    throw new Error('useWatchlist must be used within a WatchlistProvider');
+  }
+  return context;
+};

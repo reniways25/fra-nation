@@ -1,0 +1,98 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MediaType {
+  MOVIE
+  TV
+}
+
+enum ViewingType {
+  SUBSCRIPTION
+  RENTAL
+  PURCHASE
+  FREE_WITH_ADS
+}
+
+enum AvailabilityStatus {
+  VERIFIED
+  UNVERIFIED
+  UNAVAILABLE
+  UNKNOWN
+}
+
+model Title {
+  id               String                      @id @default(uuid())
+  type             MediaType
+  name             String
+  synopsis         String                      @db.Text
+  releaseDate      DateTime
+  genres           String[]
+  posterUrl        String?
+  metadataSourceId String?                     @unique
+  createdAt        DateTime                    @default(now())
+  updatedAt        DateTime                    @updatedAt
+  availabilities   TitleProviderAvailability[]
+  watchlists       WatchlistItem[]
+
+  @@map("titles")
+}
+
+model StreamingProvider {
+  id             String                      @id @default(uuid())
+  name           String                      @unique
+  officialUrl    String
+  logoUrl        String?
+  createdAt      DateTime                    @default(now())
+  updatedAt      DateTime                    @updatedAt
+  availabilities TitleProviderAvailability[]
+
+  @@map("streaming_providers")
+}
+
+model TitleProviderAvailability {
+  id          String             @id @default(uuid())
+  titleId     String
+  providerId  String
+  countryCode String             @default("NG")
+  viewingType ViewingType
+  status      AvailabilityStatus @default(UNVERIFIED)
+  sourceUrl   String?
+  checkedAt   DateTime           @default(now())
+  createdAt   DateTime           @default(now())
+  updatedAt   DateTime           @updatedAt
+
+  title    Title             @relation(fields: [titleId], references: [id], onDelete: Cascade)
+  provider StreamingProvider @relation(fields: [providerId], references: [id], onDelete: Cascade)
+
+  @@unique([titleId, providerId, countryCode, viewingType])
+  @@map("title_provider_availabilities")
+}
+
+model User {
+  id        String          @id @default(uuid())
+  email     String          @unique
+  createdAt DateTime        @default(now())
+  updatedAt DateTime        @updatedAt
+  watchlist WatchlistItem[]
+
+  @@map("users")
+}
+
+model WatchlistItem {
+  id        String   @id @default(uuid())
+  userId    String
+  titleId   String
+  createdAt DateTime @default(now())
+
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  title Title @relation(fields: [titleId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, titleId])
+  @@map("watchlist_items")
+}
