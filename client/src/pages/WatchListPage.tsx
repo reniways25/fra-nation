@@ -1,84 +1,116 @@
-import { useWatchlist } from '@/components/ui/context/WatchListContext';
-import { BookmarkX, Play, ExternalLink } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
+import { useWatchlist, Title } from '@/components/ui/context/WatchListContext';
+import { TitleDetailModal } from '@/components/ui/catalog/TitleDetailModal';
+import { BookmarkCheck, Film, Play, } from 'lucide-react';
 
 export function WatchlistPage() {
   const { watchlist, removeFromWatchlist } = useWatchlist();
+  const [selectedTitle, setSelectedTitle] = useState<Title | null>(null);
 
   return (
-    <div className="space-y-6">
-      <div>
+    <div className="space-y-8 pt-6">
+      <div className="space-y-2">
         <h1 className="text-3xl font-extrabold tracking-tight">Your Saved Watchlist</h1>
-        <p className="text-muted-foreground text-sm mt-1">
+        <p className="text-muted-foreground">
           Keep track of movies and TV shows you plan to stream across Nigeria's platforms.
         </p>
       </div>
 
       {watchlist.length === 0 ? (
         <div className="text-center py-20 bg-card border rounded-xl space-y-3">
-          <BookmarkX className="h-12 w-12 text-muted-foreground mx-auto" />
-          <h3 className="text-lg font-bold">Your Watchlist is Empty</h3>
-          <p className="text-xs text-muted-foreground max-w-sm mx-auto">
-            Browse the catalog and click the bookmark icon on any movie or show to save it here for later.
+          <Film className="h-12 w-12 text-muted-foreground mx-auto opacity-50" />
+          <h3 className="font-semibold text-lg">Your watchlist is empty</h3>
+          <p className="text-sm text-muted-foreground max-w-sm mx-auto">
+            Browse the catalog and click the bookmark icon on any movie or TV show to save it for later.
           </p>
         </div>
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-          {watchlist.map((title) => (
-            <div
-              key={title.id}
-              className="group relative bg-card border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col"
-            >
-              {/* Poster Image */}
-              <div className="aspect-[2/3] bg-muted relative overflow-hidden">
-                <img
-                  src="https://images.unsplash.com/photo-1489599849927-2ee91cede3ba"
-                  alt={title.title}
-                  className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-                />
-                <button
-                  onClick={() => removeFromWatchlist(title.id)}
-                  className="absolute top-2 right-2 bg-black/80 hover:bg-red-600 text-white p-1.5 rounded-md transition-colors"
-                  title="Remove from Watchlist"
-                >
-                  <BookmarkX className="h-4 w-4" />
-                </button>
-              </div>
+          {watchlist.map((title: Title) => {
+            const displayTitle = title.title || (title as any).name || 'Untitled';
+            const rawPoster = (title as any).poster_url || (title as any).poster_path;
+            const posterImage =
+              rawPoster && rawPoster.startsWith('http') ? rawPoster : null;
 
-              {/* Card Details */}
-              <div className="p-4 flex flex-col flex-1 justify-between space-y-3">
-                <div>
-                  <h3 className="font-bold text-lg leading-snug line-clamp-1">{title.title}</h3>
-                  <p className="text-xs text-muted-foreground line-clamp-2 mt-1 leading-relaxed">
-                    {title.synopsis}
-                  </p>
+            return (
+              <div
+                key={title.id}
+                onClick={() => setSelectedTitle(title)}
+                className="group relative bg-card border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col cursor-pointer"
+              >
+                <div className="aspect-2/3 bg-muted relative overflow-hidden flex items-center justify-center">
+                  {posterImage ? (
+                    <img
+                      src={posterImage}
+                      alt={displayTitle}
+                      className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-linear-to-br from-zinc-900 to-zinc-800 p-6 flex flex-col justify-between text-center">
+                      <Film className="h-10 w-10 text-muted-foreground mx-auto opacity-40 mt-8" />
+                      <span className="font-bold text-white text-sm line-clamp-3 mb-8">{displayTitle}</span>
+                    </div>
+                  )}
+
+                  <div className="absolute top-3 right-3 z-10 flex gap-1.5 items-center">
+                    <span className="bg-black/80 backdrop-blur-md text-white text-[10px] px-2 py-1 rounded font-semibold uppercase shadow">
+                      {title.type}
+                    </span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeFromWatchlist(title.id);
+                      }}
+                      className="p-1.5 rounded-md bg-primary text-primary-foreground transition-colors shadow"
+                      title="Remove from Watchlist"
+                    >
+                      <BookmarkCheck className="h-4 w-4" />
+                    </button>
+                  </div>
                 </div>
 
-                <div className="pt-3 border-t space-y-2">
-                  <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block">
-                    Watch Legally On:
-                  </span>
-                  <div className="flex flex-wrap gap-2">
-                    {title.providers?.map((p) => (
-                      <a
-                        key={p.id}
-                        href={p.source_url || p.official_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 bg-primary/10 hover:bg-primary/20 text-primary text-xs px-2.5 py-1 rounded-md font-medium transition-colors"
-                      >
-                        <Play className="h-3 w-3 fill-current" />
-                        {p.name}
-                        <ExternalLink className="h-3 w-3 opacity-60" />
-                      </a>
-                    ))}
+                <div className="p-4 flex flex-col flex-1 justify-between space-y-3">
+                  <div>
+                    <h3 className="font-bold text-lg leading-snug line-clamp-1">{displayTitle}</h3>
+                    <p className="text-xs text-muted-foreground line-clamp-2 mt-1 leading-relaxed">
+                      {title.synopsis || 'No synopsis available.'}
+                    </p>
+                  </div>
+
+                  <div className="pt-3 border-t space-y-2">
+                    <span className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold block">
+                      Watch Legally On:
+                    </span>
+                    <div className="flex flex-wrap gap-2">
+                      {title.providers && title.providers.length > 0 ? (
+                        title.providers.map((p, pIndex) => (
+                          <span
+                            key={`${p.id}-${pIndex}`}
+                            className="inline-flex items-center gap-1.5 bg-primary/10 text-primary text-xs px-2.5 py-1 rounded-md font-medium"
+                          >
+                            <Play className="h-3 w-3 fill-current" />
+                            {p.name}
+                          </span>
+                        ))
+                      ) : (
+                        <span className="text-xs text-muted-foreground italic">
+                          Availability check pending
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
+
+      {/* Title Detail Modal */}
+      <TitleDetailModal
+        title={selectedTitle}
+        onClose={() => setSelectedTitle(null)}
+      />
     </div>
   );
 }

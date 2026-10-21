@@ -1,84 +1,82 @@
-const TMDB_API_KEY = process.env.TMDB_API_KEY || '';
-const TMDB_BASE_URL = 'https://api.themoviedb.org/3';
+import axios from 'axios';
 
-export interface IngestedTitle {
+const TMDB_API_KEY = process.env.TMDB_API_KEY || 'your_tmdb_api_key_here';
+const TMDB_IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
+
+export interface TMDBTitleItem {
   name: string;
-  type: 'MOVIE' | 'SHOW';
+  type: string;
   synopsis: string;
   release_date: string;
+  poster_url: string;
   genres: string[];
   metadata_source_id: string;
-  providers: Array<{
-    name: string;
-    official_url: string;
-    source_url: string;
-  }>;
 }
 
-// Map TMDB Provider IDs to local provider names
-const PROVIDER_MAP: Record<number, string> = {
-  8: 'Netflix Nigeria',
-  119: 'Amazon Prime Video',
-  337: 'Disney+',
-  448: 'Showmax',
-};
-
-export async function fetchTrendingTitles(): Promise<IngestedTitle[]> {
-  if (!TMDB_API_KEY) {
-    console.warn('TMDB_API_KEY is not set. Skipping live TMDB fetch.');
-    return [];
-  }
-
+export async function fetchTrendingTitles(): Promise<TMDBTitleItem[]> {
   try {
-    // 1. Fetch trending movies from TMDB
-    const res = await fetch(
-      `${TMDB_BASE_URL}/trending/movie/week?api_key=${encodeURIComponent(TMDB_API_KEY)}`
-    );
-    if (!res.ok) {
-      throw new Error(`TMDB trending request failed: ${res.status} ${res.statusText}`);
-    }
+    // Fetching trending movies and TV shows from TMDB
+    const [movieRes, tvRes] = await Promise.all([
+      axios.get(`https://api.themoviedb.org/3/trending/movie/day?api_key=${TMDB_API_KEY}`),
+      axios.get(`https://api.themoviedb.org/3/trending/tv/day?api_key=${TMDB_API_KEY}`)
+    ]);
 
-    const data = await res.json();
-    const results = data.results || [];
-    const titlesToIngest: IngestedTitle[] = [];
+    const movies = movieRes.data.results.map((item: any) => ({
+      name: item.title || item.original_title,
+      type: 'movie', // Lowercase to match database ENUM
+      synopsis: item.overview || 'No synopsis available.',
+      release_date: item.release_date || null,
+      poster_url: item.poster_path
+        ? `${TMDB_IMAGE_BASE_URL}${item.poster_path}`
+        : 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23',
+      genres: item.genre_ids ? item.genre_ids.map(String) : [],
+      metadata_source_id: `tmdb_movie_${item.id}`
+    }));
 
-    for (const item of results.slice(0, 10)) { // Limit batch size
-      const tmdbId = item.id;
+    const tvShows = tvRes.data.results.map((item: any) => ({
+      name: item.name || item.original_name,
+      type: 'tv', // Lowercase/short form to match database ENUM (or adjust if your enum is 'tv_show')
+      synopsis: item.overview || 'No synopsis available.',
+      release_date: item.first_air_date || null,
+      poster_url: item.poster_path
+        ? `${TMDB_IMAGE_BASE_URL}${item.poster_path}`
+        : 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23',
+      genres: item.genre_ids ? item.genre_ids.map(String) : [],
+      metadata_source_id: `tmdb_tv_${item.id}`
+    }));
 
-      // 2. Fetch watch providers for Nigeria ('NG')
-      const providerRes = await fetch(
-        `${TMDB_BASE_URL}/movie/${tmdbId}/watch/providers?api_key=${encodeURIComponent(TMDB_API_KEY)}`
-      );
-      if (!providerRes.ok) {
-        throw new Error(`TMDB provider request failed: ${providerRes.status} ${providerRes.statusText}`);
-      }
-      const providerData = await providerRes.json();
+    return [...movies, ...tvShows];
+  } catch (error: any) {
+    console.error('Error fetching data from TMDB:', error?.message || error);
+    throw new Error('Failed to fetch trending titles from TMDB service');
+  }
+}
 
-      const ngProviders = providerData.results?.NG?.flatrate || [];
-      const mappedProviders = ngProviders
-        .filter((p: any) => PROVIDER_MAP[p.provider_id])
-        .map((p: any) => ({
-          name: PROVIDER_MAP[p.provider_id],
-          official_url: `https://www.google.com/search?q=${encodeURIComponent(
-            PROVIDER_MAP[p.provider_id]
-          )}`,
-          source_url: providerData.results?.NG?.link || '',
-        }));
+// Example snippet for fetching watch providers restricted to Nigeria (NG)
+export async function fetchTitleProviders(tmdbId: number, mediaType: 'movie' | 'tv') {
+  const url = `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/watch/providers?api_key=${process.env.TMDB_API_KEY}`;
+  
+  const response = await fetch(url);
+  const data = await response.json();
 
-      titlesToIngest.push({
-        name: item.title || item.original_title,
-        type: 'MOVIE',
-        synopsis: item.overview || '',
-        release_date: item.release_date || new Date().toISOString().split('T')[0],
-        genres: ['Action', 'Drama'], // Simplified genre fallback
-        metadata_source_id: `tmdb-movie-${tmdbId}`,
-        providers: mappedProviders,
-      });
-    }
+  // Extract specifically Nigerian (NG) availability
+  const nigeriaData = data.results?.NG;
 
-    return titlesToIngest;
-  } catch (error) {
-    console.error('Error fetching data from TMDB:', error);
+  if (!nigeriaData) {
     return [];
   }
+
+  // Combine flatrate (subscription), buy, and rent providers operating in NG
+  const providers = [
+    ...(nigeriaData.flatrate || []),
+    ...(nigeriaData.buy || []),
+    ...(nigeriaData.rent || [])
+  ];
+
+  return providers.map((p) => ({
+    id: p.provider_id,
+    name: p.provider_name,
+    official_url: nigeriaData.link || `https://www.themoviedb.org/${mediaType}/${tmdbId}/watch`,
+    verified_ng: true
+  }));
 }

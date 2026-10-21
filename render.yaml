@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: fra-nation-server
+    env: node
+    region: frankfurt
+    buildCommand: npm install && npm run build --workspace=server
+    startCommand: npm run start --workspace=server
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 5000
+      - key: DATABASE_URL
+        sync: false
+      - key: TMDB_API_KEY
+        sync: false
+      - key: CLIENT_ORIGIN
+        sync: false

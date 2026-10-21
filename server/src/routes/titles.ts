@@ -3,7 +3,6 @@ import { pool } from '../db';
 
 const router = Router();
 
-// GET /api/titles - Fetch all titles with their streaming availability
 router.get('/', async (req, res) => {
   try {
     const result = await pool.query(`
@@ -13,9 +12,10 @@ router.get('/', async (req, res) => {
         t.synopsis,
         t.type,
         t.release_date,
+        t.poster_url,
         COALESCE(
-          json_agg(
-            json_build_object(
+          jsonb_agg(
+            DISTINCT jsonb_build_object(
               'id', p.id, 
               'name', p.name, 
               'official_url', p.official_url,
@@ -32,9 +32,9 @@ router.get('/', async (req, res) => {
       ORDER BY t.created_at DESC;
     `);
     res.json(result.rows);
-  } catch (err) {
-    console.error('Error fetching titles:', err);
-    res.status(500).json({ error: 'Internal server error' });
+  } catch (err: any) {
+    console.error('Error fetching titles:', err?.message);
+    res.status(500).json({ error: 'Internal server error', details: err?.message });
   }
 });
 
