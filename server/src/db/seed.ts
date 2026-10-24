@@ -20,7 +20,7 @@ async function seed() {
       RETURNING id, name;
     `);
 
-    const providersMap = new Map(providerRes.rows.map((p) => [p.name, p.id]));
+    const providersMap = new Map(providerRes.rows.map((p: any) => [p.name, p.id]));
     const netflixId = providersMap.get('Netflix Nigeria');
     const primeId = providersMap.get('Amazon Prime Video');
     const showmaxId = providersMap.get('Showmax');

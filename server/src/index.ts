@@ -1,4 +1,4 @@
-import express from 'express';
+import express, { Request, Response } from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import path from 'path';
@@ -18,7 +18,7 @@ app.use(express.json());
 // API Routes
 app.use('/api/titles', titlesRouter);
 app.use('/api/admin', adminRouter);
-app.get('/', (req, res) => {
+app.get('/', (req: Request, res: Response) => {
   res.send('Fra Nation API is running');
 });
 

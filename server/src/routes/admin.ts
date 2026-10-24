@@ -1,10 +1,10 @@
-import { Router } from 'express';
+import { Router, Request, Response } from 'express';
 import { pool } from '../db';
 import { fetchTrendingTitles } from '../services/tmdb';
 
 const router = Router();
 
-router.post('/ingest', async (req, res) => {
+router.post('/ingest', async (req: Request, res: Response) => {
   try {
     // This fetches both movies and TV shows from TMDB
     const titles = await fetchTrendingTitles();
