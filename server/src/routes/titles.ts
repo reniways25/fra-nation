@@ -10,9 +10,10 @@ router.get('/', async (req: Request, res: Response) => {
         t.id,
         t.name AS title,
         t.synopsis,
-        t.type,
+        CASE WHEN t.type = 'SHOW' THEN 'tv' ELSE 'movie' END AS type,
         t.release_date,
         t.poster_url,
+        t.genres,
         COALESCE(
           jsonb_agg(
             DISTINCT jsonb_build_object(
@@ -32,9 +33,10 @@ router.get('/', async (req: Request, res: Response) => {
       ORDER BY t.created_at DESC;
     `);
     res.json(result.rows);
-  } catch (err: any) {
-    console.error('Error fetching titles:', err?.message);
-    res.status(500).json({ error: 'Internal server error', details: err?.message });
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : String(error);
+    console.error('Error fetching titles:', message);
+    res.status(500).json({ error: 'Internal server error', details: message });
   }
 });
 

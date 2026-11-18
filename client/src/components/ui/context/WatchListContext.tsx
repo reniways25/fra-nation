@@ -25,20 +25,45 @@ interface WatchlistContextType {
   isInWatchlist: (id: string) => boolean;
 }
 
+const STORAGE_KEY = 'fra_nation_watchlist';
+
 const WatchlistContext = createContext<WatchlistContextType | undefined>(undefined);
 
+function readWatchlistFromStorage(): Title[] {
+  if (typeof window === 'undefined') {
+    return [];
+  }
+
+  try {
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (!saved) {
+      return [];
+    }
+
+    const parsed = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
 export const WatchlistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [watchlist, setWatchlist] = useState<Title[]>(() => {
-    const saved = localStorage.getItem('fra_nation_watchlist');
-    return saved ? JSON.parse(saved) : [];
-  });
+  const [watchlist, setWatchlist] = useState<Title[]>(readWatchlistFromStorage);
 
   useEffect(() => {
-    localStorage.setItem('fra_nation_watchlist', JSON.stringify(watchlist));
+    if (typeof window !== 'undefined') {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(watchlist));
+    }
   }, [watchlist]);
 
   const addToWatchlist = (title: Title) => {
-    setWatchlist((prev) => [...prev, title]);
+    setWatchlist((prev) => {
+      if (prev.some((item) => item.id === title.id)) {
+        return prev;
+      }
+
+      return [...prev, title];
+    });
   };
 
   const removeFromWatchlist = (id: string) => {

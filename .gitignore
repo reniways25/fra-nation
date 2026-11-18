@@ -5,6 +5,7 @@ build/
 .env
 .env.local
 .env.*.local
+server/env.txt
 *.pem
 npm-debug.log*
 .DS_Store
