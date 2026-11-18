@@ -40,7 +40,7 @@ async function startServer(): Promise<void> {
     }
   }
 
-  app.listen(config.port, () => {
+  app.listen(Number(config.port), '0.0.0.0', () => {
     console.log(`Server running on port ${config.port}`);
   });
 
