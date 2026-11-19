@@ -9,7 +9,7 @@ import { syncTrendingTitles } from './services/tmdb';
 
 const app = express();
 
-app.use(cors());
+app.use(cors({ origin: config.clientOrigins }));
 app.use(express.json());
 
 // API Routes

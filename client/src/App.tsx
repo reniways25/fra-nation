@@ -9,6 +9,7 @@ import { TitleDetailModal } from '@/components/ui/catalog/TitleDetailModal';
 import { Play, Bookmark, BookmarkCheck, Film } from 'lucide-react';
 import { Footer } from './components/ui/layout/Footer';
 import { PrivacyPage, TermsPage } from '@/pages/LegalPages';
+import { apiUrl } from '@/lib/api';
 
 
 function TitleCard({ title, onSelect }: { title: Title; onSelect: (t: Title) => void }) {
@@ -139,7 +140,7 @@ function CatalogGrid() {
   const [selectedType, setSelectedType] = useState('');
   
   useEffect(() => {
-    fetch('/api/titles')
+    fetch(apiUrl('/api/titles'))
       .then((res) => res.json())
       .then((data) => {
         setTitles(data);

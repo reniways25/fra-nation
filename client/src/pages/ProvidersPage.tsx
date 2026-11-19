@@ -1,6 +1,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import { Title } from '@/components/ui/context/WatchListContext';
 import { Tv, ExternalLink, Film, } from 'lucide-react';
+import { apiUrl } from '@/lib/api';
 
 interface ProviderStats {
   id: string;
@@ -16,7 +17,7 @@ export function ProvidersPage() {
   const [selectedProviderName, setSelectedProviderName] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch('/api/titles')
+    fetch(apiUrl('/api/titles'))
       .then((res) => res.json())
       .then((data) => {
         setTitles(Array.isArray(data) ? data : []);
