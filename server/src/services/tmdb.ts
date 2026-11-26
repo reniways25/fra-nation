@@ -3,6 +3,39 @@ import { pool } from '../db';
 
 const TMDB_IMAGE_BASE_URL = 'https://image.tmdb.org/t/p/w500';
 
+interface TMDBTrendingItem {
+  id: number;
+  title?: string;
+  original_title?: string;
+  name?: string;
+  original_name?: string;
+  overview?: string;
+  release_date?: string;
+  first_air_date?: string;
+  poster_path?: string;
+  genre_ids?: number[];
+}
+
+interface TMDBTrendingResponse {
+  results: TMDBTrendingItem[];
+}
+
+interface TMDBWatchProvider {
+  provider_id: number;
+  provider_name: string;
+}
+
+interface TMDBWatchProvidersResponse {
+  results?: {
+    NG?: {
+      link?: string;
+      flatrate?: TMDBWatchProvider[];
+      buy?: TMDBWatchProvider[];
+      rent?: TMDBWatchProvider[];
+    };
+  };
+}
+
 export interface TMDBTitleItem {
   name: string;
   type: 'MOVIE' | 'SHOW';
@@ -21,16 +54,16 @@ export async function fetchTrendingTitles(): Promise<TMDBTitleItem[]> {
 
   try {
     const [movieRes, tvRes] = await Promise.all([
-      axios.get('https://api.themoviedb.org/3/trending/movie/day', {
+      axios.get<TMDBTrendingResponse>('https://api.themoviedb.org/3/trending/movie/day', {
         params: { api_key: apiKey },
       }),
-      axios.get('https://api.themoviedb.org/3/trending/tv/day', {
+      axios.get<TMDBTrendingResponse>('https://api.themoviedb.org/3/trending/tv/day', {
         params: { api_key: apiKey },
       }),
     ]);
 
-    const movies: TMDBTitleItem[] = movieRes.data.results.map((item: any) => ({
-      name: item.title || item.original_title,
+    const movies: TMDBTitleItem[] = movieRes.data.results.map((item) => ({
+      name: item.title || item.original_title || 'Untitled',
       type: 'MOVIE',
       synopsis: item.overview || 'No synopsis available.',
       release_date: item.release_date || null,
@@ -41,8 +74,8 @@ export async function fetchTrendingTitles(): Promise<TMDBTitleItem[]> {
       metadata_source_id: `tmdb_movie_${item.id}`,
     }));
 
-    const tvShows: TMDBTitleItem[] = tvRes.data.results.map((item: any) => ({
-      name: item.name || item.original_name,
+    const tvShows: TMDBTitleItem[] = tvRes.data.results.map((item) => ({
+      name: item.name || item.original_name || 'Untitled',
       type: 'SHOW',
       synopsis: item.overview || 'No synopsis available.',
       release_date: item.first_air_date || null,
@@ -99,7 +132,7 @@ export async function fetchTitleProviders(tmdbId: number, mediaType: 'movie' | '
     throw new Error('TMDB_API_KEY is not configured');
   }
 
-  const response = await axios.get(
+  const response = await axios.get<TMDBWatchProvidersResponse>(
     `https://api.themoviedb.org/3/${mediaType}/${tmdbId}/watch/providers`,
     { params: { api_key: apiKey } },
   );
@@ -119,7 +152,7 @@ export async function fetchTitleProviders(tmdbId: number, mediaType: 'movie' | '
     ...(nigeriaData.rent || [])
   ];
 
-  return providers.map((p: any) => ({
+  return providers.map((p) => ({
     id: p.provider_id,
     name: p.provider_name,
     official_url: nigeriaData.link || `https://www.themoviedb.org/${mediaType}/${tmdbId}/watch`,

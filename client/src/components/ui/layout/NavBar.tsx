@@ -47,7 +47,7 @@ export function Navbar() {
       <div className="container mx-auto flex h-16 items-center justify-between px-4 md:px-6">
         
         {/* Brand Logo & Title */}
-        <Link to="/" className="flex items-center gap-3">
+        <Link to="/" className="flex min-h-[44px] items-center gap-3">
           <img 
             src="/logo.png" 
             alt="Fra Nation" 
@@ -91,7 +91,7 @@ export function Navbar() {
             variant="outline"
             size="sm"
             onClick={handleQuickSearch}
-            className="hidden sm:inline-flex gap-1.5 text-xs font-medium rounded-full px-4"
+            className="hidden min-h-[44px] gap-1.5 rounded-full px-4 text-xs font-medium sm:inline-flex"
           >
             <Search className="h-3.5 w-3.5" /> Quick Search
           </Button>
@@ -99,7 +99,9 @@ export function Navbar() {
           {/* Mobile Menu Toggle Button */}
           <button
             onClick={() => setIsOpen(!isOpen)}
-            className="md:hidden p-2 rounded-lg text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
+            aria-expanded={isOpen}
+            aria-controls="mobile-navigation"
+            className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-muted hover:text-foreground md:hidden"
             aria-label="Toggle navigation menu"
           >
             {isOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
@@ -109,8 +111,8 @@ export function Navbar() {
 
       {/* Mobile Drawer */}
       {isOpen && (
-        <div className="md:hidden fixed inset-x-0 top-16 bg-background/98 border-b backdrop-blur-lg shadow-xl animate-in slide-in-from-top duration-200">
-          <div className="container mx-auto px-4 py-6 space-y-2">
+        <div id="mobile-navigation" className="fixed inset-x-0 top-16 z-50 max-h-[calc(100dvh-4rem)] overflow-y-auto overscroll-y-contain border-b bg-background/98 backdrop-blur-lg shadow-xl animate-in slide-in-from-top duration-200 md:hidden">
+          <div className="container mx-auto space-y-2 px-4 py-6">
             {navLinks.map((link) => {
               const Icon = link.icon;
               const isActive = 
@@ -123,7 +125,7 @@ export function Navbar() {
                   key={link.name}
                   to={link.path}
                   onClick={() => setIsOpen(false)}
-                  className={`flex items-center gap-3.5 px-4 py-3 rounded-lg text-base font-medium transition-colors ${
+                  className={`flex min-h-[44px] items-center gap-3.5 rounded-lg px-4 py-3 text-base font-medium transition-colors ${
                     isActive
                       ? 'bg-primary/10 text-primary font-semibold'
                       : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
@@ -138,7 +140,7 @@ export function Navbar() {
             <div className="pt-4 mt-2 border-t">
               <Button
                 variant="outline"
-                className="w-full justify-center gap-2 text-sm rounded-lg py-5"
+                className="min-h-[44px] w-full justify-center gap-2 rounded-lg py-5 text-sm"
                 onClick={() => {
                   setIsOpen(false);
                   handleQuickSearch();

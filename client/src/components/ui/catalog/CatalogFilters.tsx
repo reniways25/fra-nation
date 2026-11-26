@@ -10,6 +10,7 @@ interface CatalogFiltersProps {
   selectedType: string;
   setSelectedType: (type: string) => void;
   providers: { id: string; name: string }[];
+  showResetButton?: boolean;
 }
 
 export function CatalogFilters({
@@ -20,6 +21,7 @@ export function CatalogFilters({
   selectedType,
   setSelectedType,
   providers,
+  showResetButton = true,
 }: CatalogFiltersProps) {
   const hasActiveFilters = searchQuery || selectedProvider || selectedType;
 
@@ -30,21 +32,23 @@ export function CatalogFilters({
   };
 
   return (
-    <div className="space-y-4 bg-card border rounded-xl p-4 md:p-6 shadow-sm">
+    <div className="min-w-0 space-y-4 bg-card border rounded-xl p-4 md:p-6 shadow-sm">
       <div className="flex flex-col md:flex-row gap-4 items-center justify-between">
         {/* Search Bar */}
-        <div className="relative w-full md:w-96">
+        <div className="relative w-full min-w-0 md:w-96">
           <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="Search by movie name, synopsis, genre..."
+            aria-label="Search titles"
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-9 bg-background"
+            className="min-h-[44px] pl-9 pr-12 bg-background"
           />
           {searchQuery && (
             <button
               onClick={() => setSearchQuery('')}
-              className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
+              aria-label="Clear search"
+              className="absolute right-1 top-1/2 inline-flex min-h-[44px] min-w-[44px] -translate-y-1/2 items-center justify-center text-muted-foreground hover:text-foreground"
             >
               <X className="h-4 w-4" />
             </button>
@@ -52,10 +56,12 @@ export function CatalogFilters({
         </div>
 
         {/* Media Type Filter (Movies vs Shows) */}
-        <div className="flex items-center gap-2 w-full md:w-auto overflow-x-auto pb-1 md:pb-0">
+        <div className="flex w-full min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain scroll-smooth pb-1 md:w-auto md:overflow-visible md:pb-0">
           <Button
             variant={selectedType === '' ? 'default' : 'outline'}
             size="sm"
+            aria-pressed={selectedType === ''}
+            className="min-h-[44px] min-w-[44px] shrink-0"
             onClick={() => setSelectedType('')}
           >
             All Types
@@ -63,6 +69,8 @@ export function CatalogFilters({
           <Button
             variant={selectedType === 'MOVIE' ? 'default' : 'outline'}
             size="sm"
+            aria-pressed={selectedType === 'MOVIE'}
+            className="min-h-[44px] min-w-[44px] shrink-0"
             onClick={() => setSelectedType('MOVIE')}
           >
             Movies
@@ -70,6 +78,8 @@ export function CatalogFilters({
           <Button
             variant={selectedType === 'SHOW' ? 'default' : 'outline'}
             size="sm"
+            aria-pressed={selectedType === 'SHOW'}
+            className="min-h-[44px] min-w-[44px] shrink-0"
             onClick={() => setSelectedType('SHOW')}
           >
             TV Shows
@@ -78,14 +88,15 @@ export function CatalogFilters({
       </div>
 
       {/* Streaming Provider Quick Filters */}
-      <div className="flex flex-wrap items-center gap-2 pt-3 border-t">
-        <span className="text-xs font-semibold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5 mr-2">
+      <div className="flex min-w-0 max-w-full flex-nowrap items-center gap-2 overflow-x-auto overscroll-x-contain scroll-smooth whitespace-nowrap border-t pt-3 md:flex-wrap md:overflow-visible">
+        <span className="mr-2 flex shrink-0 items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
           <SlidersHorizontal className="h-3.5 w-3.5" /> Provider:
         </span>
         <Button
           variant={selectedProvider === '' ? 'secondary' : 'ghost'}
           size="sm"
-          className="text-xs h-7 px-3"
+          aria-pressed={selectedProvider === ''}
+          className="min-h-[44px] min-w-[44px] shrink-0 px-3 text-xs"
           onClick={() => setSelectedProvider('')}
         >
           All Platforms
@@ -95,18 +106,19 @@ export function CatalogFilters({
             key={p.id}
             variant={selectedProvider === p.name ? 'secondary' : 'ghost'}
             size="sm"
-            className="text-xs h-7 px-3"
+            aria-pressed={selectedProvider === p.name}
+            className="min-h-[44px] min-w-[44px] shrink-0 px-3 text-xs"
             onClick={() => setSelectedProvider(p.name)}
           >
             {p.name}
           </Button>
         ))}
 
-        {hasActiveFilters && (
+        {hasActiveFilters && showResetButton && (
           <Button
             variant="ghost"
             size="sm"
-            className="text-xs h-7 text-red-500 hover:text-red-600 ml-auto"
+            className="min-h-[44px] min-w-[44px] shrink-0 text-xs text-red-500 hover:text-red-600 md:ml-auto"
             onClick={clearFilters}
           >
             Reset Filters

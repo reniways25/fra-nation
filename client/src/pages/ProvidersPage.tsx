@@ -1,33 +1,20 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Title } from '@/components/ui/context/WatchListContext';
-import { Tv, ExternalLink, Film, } from 'lucide-react';
-import { apiUrl } from '@/lib/api';
+import { Tv, ExternalLink } from 'lucide-react';
+import { useTitles } from '@/hooks/useTitles';
+import { PosterImage } from '@/components/ui/catalog/PosterImage';
 
 interface ProviderStats {
   id: string;
   name: string;
-  official_url?: string;
+  official_url?: string | null;
   count: number;
   titles: Title[];
 }
 
 export function ProvidersPage() {
-  const [titles, setTitles] = useState<Title[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { titles, isLoading, isWaking, error, hasData, retry } = useTitles();
   const [selectedProviderName, setSelectedProviderName] = useState<string | null>(null);
-
-  useEffect(() => {
-    fetch(apiUrl('/api/titles'))
-      .then((res) => res.json())
-      .then((data) => {
-        setTitles(Array.isArray(data) ? data : []);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('Failed to load titles for providers page:', err);
-        setLoading(false);
-      });
-  }, []);
 
   // Group titles by provider
   const providersStats = useMemo(() => {
@@ -70,11 +57,36 @@ export function ProvidersPage() {
         </p>
       </div>
 
-      {loading ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
-          {[1, 2, 3].map((n) => (
-            <div key={n} className="h-32 bg-card border rounded-xl animate-pulse p-6 space-y-3" />
-          ))}
+      {error && hasData && (
+        <div className="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground" role="status">
+          <span>Couldn't refresh titles. Showing saved results.</span>
+          <button onClick={retry} className="min-h-[44px] px-2 font-medium text-primary hover:underline">
+            Retry
+          </button>
+        </div>
+      )}
+
+      {isLoading ? (
+        <>
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
+            {[1, 2, 3].map((n) => (
+              <div key={n} className="h-32 bg-card border rounded-xl animate-pulse p-6 space-y-3" />
+            ))}
+          </div>
+          {isWaking && (
+            <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground" role="status">
+              Waking up the catalog server—this can take a few seconds on a first visit...
+            </p>
+          )}
+        </>
+      ) : error && !hasData ? (
+        <div className="text-center py-16 bg-card border rounded-xl space-y-3" role="alert">
+          <Tv className="h-10 w-10 text-muted-foreground mx-auto" />
+          <p className="text-muted-foreground font-medium">Couldn't load streaming providers.</p>
+          <p className="text-sm text-muted-foreground">{error}</p>
+          <button onClick={retry} className="min-h-[44px] px-4 text-sm font-medium text-primary hover:underline">
+            Retry
+          </button>
         </div>
       ) : providersStats.length === 0 ? (
         <div className="text-center py-16 bg-card border rounded-xl space-y-3">
@@ -93,6 +105,18 @@ export function ProvidersPage() {
                   onClick={() =>
                     setSelectedProviderName(isSelected ? null : provider.name)
                   }
+                  onKeyDown={(event) => {
+                    if (
+                      event.target === event.currentTarget &&
+                      (event.key === 'Enter' || event.key === ' ')
+                    ) {
+                      event.preventDefault();
+                      setSelectedProviderName(isSelected ? null : provider.name);
+                    }
+                  }}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={isSelected}
                   className={`group cursor-pointer bg-card border rounded-xl p-6 transition-all shadow-sm hover:shadow-md flex flex-col justify-between space-y-4 ${
                     isSelected ? 'ring-2 ring-primary border-primary' : 'hover:border-primary/50'
                   }`}
@@ -114,7 +138,7 @@ export function ProvidersPage() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="p-2 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                        className="inline-flex min-h-[44px] min-w-[44px] items-center justify-center rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
                         title="Visit official website"
                       >
                         <ExternalLink className="h-4 w-4" />
@@ -145,7 +169,7 @@ export function ProvidersPage() {
                 </div>
                 <button
                   onClick={() => setSelectedProviderName(null)}
-                  className="text-xs text-muted-foreground hover:text-foreground underline"
+                  className="min-h-[44px] px-3 text-xs text-muted-foreground hover:text-foreground underline"
                 >
                   Clear filter
                 </button>
@@ -153,8 +177,8 @@ export function ProvidersPage() {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
                 {activeProvider.titles.map((title) => {
-                  const displayTitle = title.title || (title as any).name || 'Untitled';
-                  const rawPoster = (title as any).poster_url || (title as any).poster_path;
+                  const displayTitle = title.title || 'Untitled';
+                  const rawPoster = title.poster_url;
                   const posterImage =
                     rawPoster && rawPoster.startsWith('http') ? rawPoster : null;
 
@@ -163,21 +187,8 @@ export function ProvidersPage() {
                       key={title.id}
                       className="bg-card border rounded-xl overflow-hidden shadow-sm flex flex-col"
                     >
-                      <div className="aspect-2/3 bg-muted relative overflow-hidden flex items-center justify-center">
-                        {posterImage ? (
-                          <img
-                            src={posterImage}
-                            alt={displayTitle}
-                            className="object-cover w-full h-full"
-                          />
-                        ) : (
-                          <div className="absolute inset-0 bg-linear-to-br from-zinc-900 to-black p-6 flex flex-col justify-between text-center">
-                            <Film className="h-10 w-10 text-muted-foreground mx-auto opacity-40 mt-8" />
-                            <span className="font-bold text-white text-sm line-clamp-3 mb-8">
-                              {displayTitle}
-                            </span>
-                          </div>
-                        )}
+                      <div className="aspect-[2/3] bg-muted relative overflow-hidden flex items-center justify-center">
+                        <PosterImage src={posterImage} title={displayTitle} />
                         <span className="absolute top-3 right-3 bg-black/80 text-white text-[10px] px-2 py-1 rounded font-semibold uppercase">
                           {title.type}
                         </span>

@@ -2,10 +2,34 @@ import { Router, Request, Response } from 'express';
 import { pool } from '../db';
 
 const router = Router();
+const TITLES_CACHE_TTL_MS = 5 * 60 * 1000;
 
-router.get('/', async (req: Request, res: Response) => {
-  try {
-    const result = await pool.query(`
+type TitleRow = Record<string, unknown>;
+
+let titlesCache: { rows: TitleRow[]; expiresAt: number } | null = null;
+let titlesQuery:
+  | { generation: number; promise: Promise<TitleRow[]> }
+  | null = null;
+let cacheGeneration = 0;
+
+export function clearTitlesCache(): void {
+  cacheGeneration += 1;
+  titlesCache = null;
+  titlesQuery = null;
+}
+
+function getTitles(): Promise<TitleRow[]> {
+  if (titlesCache && titlesCache.expiresAt > Date.now()) {
+    return Promise.resolve(titlesCache.rows);
+  }
+
+  if (titlesQuery?.generation === cacheGeneration) {
+    return titlesQuery.promise;
+  }
+
+  const generation = cacheGeneration;
+  const promise = pool
+    .query<TitleRow>(`
       SELECT 
         t.id,
         t.name AS title,
@@ -31,8 +55,36 @@ router.get('/', async (req: Request, res: Response) => {
       LEFT JOIN streaming_providers p ON tpa.provider_id = p.id
       GROUP BY t.id
       ORDER BY t.created_at DESC;
-    `);
-    res.json(result.rows);
+    `)
+    .then(
+      (result) => {
+        if (generation === cacheGeneration) {
+          titlesCache = {
+            rows: result.rows,
+            expiresAt: Date.now() + TITLES_CACHE_TTL_MS,
+          };
+          if (titlesQuery?.generation === generation) {
+            titlesQuery = null;
+          }
+        }
+        return result.rows;
+      },
+      (error: unknown) => {
+        if (titlesQuery?.generation === generation) {
+          titlesQuery = null;
+        }
+        throw error;
+      },
+    );
+
+  titlesQuery = { generation, promise };
+  return promise;
+}
+
+router.get('/', async (req: Request, res: Response) => {
+  try {
+    res.set('Cache-Control', 'public, max-age=60, stale-while-revalidate=300');
+    res.json(await getTitles());
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('Error fetching titles:', message);

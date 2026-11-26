@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Navbar } from '@/components/ui/layout/NavBar';
 import { CatalogFilters } from '@/components/ui/catalog/CatalogFilters';
@@ -6,47 +6,49 @@ import { WatchlistProvider, useWatchlist, Title } from '@/components/ui/context/
 import { WatchlistPage } from '@/pages/WatchListPage';
 import { ProvidersPage } from '@/pages/ProvidersPage';
 import { TitleDetailModal } from '@/components/ui/catalog/TitleDetailModal';
+import { PosterImage } from '@/components/ui/catalog/PosterImage';
 import { Play, Bookmark, BookmarkCheck, Film } from 'lucide-react';
 import { Footer } from './components/ui/layout/Footer';
 import { PrivacyPage, TermsPage } from '@/pages/LegalPages';
-import { apiUrl } from '@/lib/api';
+import { useTitles } from '@/hooks/useTitles';
 
 
 function TitleCard({ title, onSelect }: { title: Title; onSelect: (t: Title) => void }) {
   const { addToWatchlist, removeFromWatchlist, isInWatchlist } = useWatchlist();
   const bookmarked = isInWatchlist(title.id);
-  const displayTitle = title.title || (title as any).name || 'Untitled';
+  const displayTitle = title.title || 'Untitled';
 
-  const rawPoster = (title as any).poster_url || (title as any).poster_path;
+  const rawPoster = title.poster_url;
   const initialPoster =
     rawPoster && rawPoster.startsWith('http') && !rawPoster.includes('photo-1489599849927')
       ? rawPoster
       : null;
 
-  const [imgError, setImgError] = useState(false);
-  const posterImage = imgError ? null : initialPoster;
-
   return (
     <div
       onClick={() => onSelect(title)}
+      onKeyDown={(event) => {
+        if (
+          event.target === event.currentTarget &&
+          (event.key === 'Enter' || event.key === ' ')
+        ) {
+          event.preventDefault();
+          onSelect(title);
+        }
+      }}
+      role="button"
+      tabIndex={0}
+      aria-label={`View details for ${displayTitle}`}
       className="group relative bg-card border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col cursor-pointer"
     >
       <div className="aspect-[2/3] bg-muted relative overflow-hidden flex items-center justify-center">
-        {posterImage ? (
-          <img
-            src={posterImage}
-            alt={displayTitle}
-            onError={() => setImgError(true)}
-            className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <div className="absolute inset-0 bg-gradient-to-br from-zinc-900 via-zinc-800 to-black p-6 flex flex-col justify-between text-center">
-            <Film className="h-10 w-10 text-muted-foreground mx-auto opacity-40 mt-8" />
-            <span className="font-bold text-white text-sm line-clamp-3 mb-8">{displayTitle}</span>
-          </div>
-        )}
+        <PosterImage
+          src={initialPoster}
+          title={displayTitle}
+          imageClassName="group-hover:scale-105 transition-transform duration-300"
+        />
 
-        <div className="absolute top-3 right-3 z-10 flex gap-1.5 items-center">
+        <div className="absolute top-3 right-3 z-10 flex items-center gap-2">
           <span className="bg-black/80 backdrop-blur-md text-white text-[10px] px-2 py-1 rounded font-semibold uppercase shadow">
             {title.type}
           </span>
@@ -55,7 +57,8 @@ function TitleCard({ title, onSelect }: { title: Title; onSelect: (t: Title) => 
               e.stopPropagation();
               bookmarked ? removeFromWatchlist(title.id) : addToWatchlist(title);
             }}
-            className={`p-1.5 rounded-md transition-colors shadow ${
+            aria-label={bookmarked ? 'Remove from watchlist' : 'Add to watchlist'}
+            className={`min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md transition-colors shadow ${
               bookmarked
                 ? 'bg-primary text-primary-foreground'
                 : 'bg-black/70 hover:bg-black/90 text-white'
@@ -129,9 +132,8 @@ function CatalogGridSkeleton() {
   );
 }
 
-function CatalogGrid() {
-  const [titles, setTitles] = useState<Title[]>([]);
-  const [loading, setLoading] = useState(true);
+export function CatalogGrid() {
+  const { titles, isLoading, isWaking, error, hasData, retry } = useTitles();
   const [selectedTitle, setSelectedTitle] = useState<Title | null>(null);
 
   // Filter States
@@ -139,19 +141,6 @@ function CatalogGrid() {
   const [selectedProvider, setSelectedProvider] = useState('');
   const [selectedType, setSelectedType] = useState('');
   
-  useEffect(() => {
-    fetch(apiUrl('/api/titles'))
-      .then((res) => res.json())
-      .then((data) => {
-        setTitles(data);
-        setLoading(false);
-      })
-      .catch((err) => {
-        console.error('Failed to load titles:', err);
-        setLoading(false);
-      });
-  }, []);
-
   const allProviders = useMemo(() => {
     const providerMap = new Map<string, { id: string; name: string }>();
     if (Array.isArray(titles)) {
@@ -168,7 +157,7 @@ function CatalogGrid() {
 const filteredTitles = useMemo(() => {
     if (!Array.isArray(titles)) return [];
     const filtered = titles.filter((title) => {
-      const titleName = title.title || (title as any).name || '';
+      const titleName = title.title || '';
       const matchesSearch =
         searchQuery === '' ||
         titleName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -231,6 +220,7 @@ const filteredTitles = useMemo(() => {
         selectedType={selectedType}
         setSelectedType={setSelectedType}
         providers={allProviders}
+        showResetButton={filteredTitles.length > 0}
       />
 
       <div className="space-y-4">
@@ -243,12 +233,57 @@ const filteredTitles = useMemo(() => {
           </span>
         </div>
 
-        {loading ? (
-          <CatalogGridSkeleton />
+        {error && hasData && (
+          <div className="flex items-center justify-between gap-4 rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground" role="status">
+            <span>Couldn't refresh titles. Showing saved results.</span>
+            <button onClick={retry} className="min-h-[44px] px-2 font-medium text-primary hover:underline">
+              Retry
+            </button>
+          </div>
+        )}
+
+        {isLoading ? (
+          <>
+            <CatalogGridSkeleton />
+            {isWaking && (
+              <p className="rounded-lg border bg-card px-4 py-3 text-sm text-muted-foreground" role="status">
+                Waking up the catalog server—this can take a few seconds on a first visit...
+              </p>
+            )}
+          </>
+        ) : error && !hasData ? (
+          <div className="text-center py-16 bg-card border rounded-xl space-y-3" role="alert">
+            <Film className="h-10 w-10 text-muted-foreground mx-auto" />
+            <p className="text-muted-foreground font-medium">Couldn't load titles.</p>
+            <p className="text-sm text-muted-foreground">{error}</p>
+            <button onClick={retry} className="min-h-[44px] px-4 text-sm font-medium text-primary hover:underline">
+              Retry
+            </button>
+          </div>
         ) : filteredTitles.length === 0 ? (
           <div className="text-center py-16 bg-card border rounded-xl space-y-3">
             <Film className="h-10 w-10 text-muted-foreground mx-auto" />
-            <p className="text-muted-foreground font-medium">No titles match your criteria.</p>
+            <p className="text-muted-foreground font-medium">
+              {searchQuery
+                ? `We haven't indexed "${searchQuery}" yet, or it may not be available through a Nigerian streaming platform.`
+                : selectedProvider
+                  ? `No titles are currently indexed for ${selectedProvider} in Nigeria.`
+                  : hasData
+                    ? 'No titles are currently indexed. Please check back soon.'
+                    : 'No titles match your selected filters.'}
+            </p>
+            {(searchQuery || selectedProvider || selectedType) && (
+              <button
+                onClick={() => {
+                  setSearchQuery('');
+                  setSelectedProvider('');
+                  setSelectedType('');
+                }}
+                className="min-h-[44px] rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
+              >
+                Reset Filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
@@ -275,7 +310,7 @@ export function App() {
   return (
     <WatchlistProvider>
       <Router>
-        <div className="min-h-screen bg-background text-foreground flex flex-col font-sans">
+        <div className="min-h-dvh bg-background text-foreground flex flex-col font-sans">
           <Navbar />
           <main className="flex-1 container mx-auto px-4 py-8 md:px-6">
             <Routes>

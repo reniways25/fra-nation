@@ -1,23 +1,9 @@
-import express, { Request, Response } from 'express';
-import cors from 'cors';
-import titlesRouter from './routes/titles';
-import adminRouter from './routes/admin';
+import app from './app';
+import { clearTitlesCache } from './routes/titles';
 import cron from 'node-cron';
 import { initializeDatabase, pool } from './db';
 import { config } from './config/env';
 import { syncTrendingTitles } from './services/tmdb';
-
-const app = express();
-
-app.use(cors({ origin: config.clientOrigins }));
-app.use(express.json());
-
-// API Routes
-app.use('/api/titles', titlesRouter);
-app.use('/api/admin', adminRouter);
-app.get('/', (req: Request, res: Response) => {
-  res.send('Fra Nation API is running');
-});
 
 async function startServer(): Promise<void> {
   if (!config.databaseUrl) {
@@ -29,6 +15,10 @@ async function startServer(): Promise<void> {
   await initializeDatabase();
   console.log('Database schema is ready.');
 
+  app.listen(Number(config.port), '0.0.0.0', () => {
+    console.log(`Server running on port ${config.port}`);
+  });
+
   if (!process.env.TMDB_API_KEY) {
     console.warn('TMDB_API_KEY is not configured; automatic catalog sync was skipped.');
   } else {
@@ -37,12 +27,10 @@ async function startServer(): Promise<void> {
       console.log(`Automatically synced ${count} trending titles from TMDB.`);
     } catch (error) {
       console.error('Automatic TMDB catalog sync failed:', error);
+    } finally {
+      clearTitlesCache();
     }
   }
-
-  app.listen(Number(config.port), '0.0.0.0', () => {
-    console.log(`Server running on port ${config.port}`);
-  });
 
   cron.schedule('0 */12 * * *', async () => {
     if (!process.env.TMDB_API_KEY) {
@@ -55,6 +43,8 @@ async function startServer(): Promise<void> {
       console.log(`[Cron] Synced ${count} trending titles from TMDB.`);
     } catch (error) {
       console.error('[Cron] TMDB catalog sync failed:', error);
+    } finally {
+      clearTitlesCache();
     }
   });
 }

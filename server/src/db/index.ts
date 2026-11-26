@@ -5,7 +5,7 @@ import path from 'path';
 // Load the repository-level environment file before config or Pool initialization.
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
-import { Pool } from 'pg';
+import { Pool, QueryConfigValues } from 'pg';
 import { config } from '../config/env';
 
 export const pool = new Pool({
@@ -15,7 +15,8 @@ export const pool = new Pool({
   },
 });
 
-export const query = (text: string, params?: any[]) => pool.query(text, params);
+export const query = (text: string, params?: QueryConfigValues<unknown[]>) =>
+  pool.query(text, params);
 
 export async function initializeDatabase(): Promise<void> {
   const schemaPath = path.resolve(__dirname, '../../src/db/schema.sql');

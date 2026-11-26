@@ -3,18 +3,19 @@ import React, { createContext, useContext, useState, useEffect } from 'react';
 interface Provider {
   id: string;
   name: string;
-  official_url: string;
-  source_url: string;
-  viewing_type: string;
+  official_url: string | null;
+  source_url: string | null;
+  viewing_type: string | null;
 }
 
 export interface Title {
   id: string;
   title: string;
-  synopsis: string;
+  synopsis: string | null;
   type: string;
-  release_date: string;
-  genres?: string[];
+  release_date: string | null;
+  poster_url?: string | null;
+  genres?: string[] | null;
   providers: Provider[];
 }
 

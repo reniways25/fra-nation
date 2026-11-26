@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useWatchlist, Title } from '@/components/ui/context/WatchListContext';
 import { TitleDetailModal } from '@/components/ui/catalog/TitleDetailModal';
+import { PosterImage } from '@/components/ui/catalog/PosterImage';
 import { BookmarkCheck, Film, Play, } from 'lucide-react';
 
 export function WatchlistPage() {
@@ -27,8 +28,8 @@ export function WatchlistPage() {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
           {watchlist.map((title: Title) => {
-            const displayTitle = title.title || (title as any).name || 'Untitled';
-            const rawPoster = (title as any).poster_url || (title as any).poster_path;
+            const displayTitle = title.title || 'Untitled';
+            const rawPoster = title.poster_url;
             const posterImage =
               rawPoster && rawPoster.startsWith('http') ? rawPoster : null;
 
@@ -36,21 +37,26 @@ export function WatchlistPage() {
               <div
                 key={title.id}
                 onClick={() => setSelectedTitle(title)}
+                onKeyDown={(event) => {
+                  if (
+                    event.target === event.currentTarget &&
+                    (event.key === 'Enter' || event.key === ' ')
+                  ) {
+                    event.preventDefault();
+                    setSelectedTitle(title);
+                  }
+                }}
+                role="button"
+                tabIndex={0}
+                aria-label={`View details for ${displayTitle}`}
                 className="group relative bg-card border rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-all flex flex-col cursor-pointer"
               >
-                <div className="aspect-2/3 bg-muted relative overflow-hidden flex items-center justify-center">
-                  {posterImage ? (
-                    <img
-                      src={posterImage}
-                      alt={displayTitle}
-                      className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 bg-linear-to-br from-zinc-900 to-zinc-800 p-6 flex flex-col justify-between text-center">
-                      <Film className="h-10 w-10 text-muted-foreground mx-auto opacity-40 mt-8" />
-                      <span className="font-bold text-white text-sm line-clamp-3 mb-8">{displayTitle}</span>
-                    </div>
-                  )}
+                <div className="aspect-[2/3] bg-muted relative overflow-hidden flex items-center justify-center">
+                  <PosterImage
+                    src={posterImage}
+                    title={displayTitle}
+                    imageClassName="group-hover:scale-105 transition-transform duration-300"
+                  />
 
                   <div className="absolute top-3 right-3 z-10 flex gap-1.5 items-center">
                     <span className="bg-black/80 backdrop-blur-md text-white text-[10px] px-2 py-1 rounded font-semibold uppercase shadow">
@@ -61,7 +67,8 @@ export function WatchlistPage() {
                         e.stopPropagation();
                         removeFromWatchlist(title.id);
                       }}
-                      className="p-1.5 rounded-md bg-primary text-primary-foreground transition-colors shadow"
+                      aria-label={`Remove ${displayTitle} from watchlist`}
+                      className="min-h-[44px] min-w-[44px] inline-flex items-center justify-center rounded-md bg-primary text-primary-foreground transition-colors shadow"
                       title="Remove from Watchlist"
                     >
                       <BookmarkCheck className="h-4 w-4" />

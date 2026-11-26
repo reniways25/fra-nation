@@ -5,10 +5,10 @@ export function Footer() {
         <div className="space-y-1">
           <p className="font-bold text-foreground text-sm tracking-tight">Fra Nation © {new Date().getFullYear()}</p>
           <p className="text-muted-foreground">Discover legal movie & TV streaming availability across Nigeria.</p>
-          <div className="flex items-center justify-center sm:justify-start gap-3 pt-2 text-xs">
-            <a href="/privacy" className="hover:underline text-primary">Privacy Policy</a>
+          <div className="flex items-center justify-center gap-2 pt-2 text-xs sm:justify-start">
+            <a href="/privacy" className="inline-flex min-h-[44px] items-center px-2 text-primary hover:underline">Privacy Policy</a>
             <span>•</span>
-            <a href="/terms" className="hover:underline text-primary">Terms of Service</a>
+            <a href="/terms" className="inline-flex min-h-[44px] items-center px-2 text-primary hover:underline">Terms of Service</a>
           </div>
         </div>
 

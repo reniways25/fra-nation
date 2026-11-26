@@ -35,3 +35,12 @@ CREATE TABLE IF NOT EXISTS title_provider_availabilities (
   source_url TEXT,
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE INDEX IF NOT EXISTS idx_title_provider_availabilities_title_id
+  ON title_provider_availabilities (title_id);
+
+CREATE INDEX IF NOT EXISTS idx_title_provider_availabilities_provider_id
+  ON title_provider_availabilities (provider_id);
+
+CREATE INDEX IF NOT EXISTS idx_titles_created_at
+  ON titles (created_at DESC);
