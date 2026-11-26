@@ -9,3 +9,7 @@ server/env.txt
 *.pem
 npm-debug.log*
 .DS_Store
+# Ignore large local video/media files
+*.mkv
+*.mp4
+*.avi
