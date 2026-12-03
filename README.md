@@ -2,7 +2,7 @@
 
 Find movies and TV shows and see which streaming providers list them in Nigeria. Try the [live app](https://fra-nation.vercel.app/).
 
-> **15–20 second mobile demo:** Add a short GIF or screenshot here showing a title search, provider/type filters, and title details.
+> 
 
 ## Stack and architecture
 
